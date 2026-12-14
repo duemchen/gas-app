@@ -1,0 +1,14 @@
+#https://alexandra-zaharia.github.io/posts/stopping-python-systemd-service-cleanly/
+#https://alexandra-zaharia.github.io/posts/how-to-stop-a-python-thread-cleanly/
+
+[Unit]
+Description=gas app Service
+[Service]
+WorkingDirectory=/home/pi/gas-app
+Type=simple
+#ExecStartPre=/bin/sh -c 'until ping -c1 google.com; do sleep 1; done;'
+ExecStart=/usr/bin/python /home/pi/gas-app/app.py
+Restart=on-abort
+
+[Install]
+WantedBy=multi-user.target
