@@ -1,12 +1,26 @@
-from flask import Flask, jsonify, render_template
+from flask import Flask, jsonify, render_template, abort, request
 import paho.mqtt.client as mqtt
 import json
 import threading
 
 app = Flask(__name__)
 
-# Globale Variable für die MQTT-Daten (kein DB, nur RAM)
-mqtt_data = []
+#  Globale Variable für die MQTT-Daten (kein DB, nur RAM)
+mqtt_data = {}
+
+# Liste aller Topics, auf die du reagieren willst
+TOPICS = [
+    "gas/tagesverbrauch",
+    "gas/tage/avg",
+    "gas/tage/0",
+    "gas/tage/1",
+    "gas/tage/2",
+    "gas/tage/3",
+    "gas/tage/4",
+    "gas/tage/5",
+    "gas/tage/6",
+]
+
 
 # MQTT Callback - wird aufgerufen bei jeder neuen Nachricht
 def on_message(client, userdata, msg):
@@ -14,36 +28,50 @@ def on_message(client, userdata, msg):
     try:
         # JSON parsen
         data = json.loads(msg.payload.decode())
-        
-        # Daten speichern (überschreibt alte Daten)
-        mqtt_data = data
-        
-        print(f"✅ Empfangen: {len(data)} Einträge")
+
+        # Daten unter dem Topic-Namen speichern
+        mqtt_data[msg.topic] = data
+        print(f"✅ [{msg.topic}] Empfangen: {data}")
     except Exception as e:
-        print(f"❌ Fehler: {e}")
+        print(f"❌ Fehler bei Topic {msg.topic}: {e}")
+
 
 # MQTT Client im Hintergrund starten
 def start_mqtt():
     client = mqtt.Client()
     client.on_message = on_message
     client.connect("192.168.10.51", 1883, 60)
-    client.subscribe("gas/tagesverbrauch")  # Dein Topic
+    # Alle Topics auf einmal abonnieren
+    for topic in TOPICS:
+        client.subscribe(topic)
+        print(f"📡 Abonniere: {topic}")
+
     client.loop_forever()
+
 
 # Route: Hauptseite
 @app.route('/')
 def index():
     return render_template('index.html')
 
+
 # Route: API für die Daten (JSON)
 @app.route('/api/data')
-def get_data():
-    return jsonify(mqtt_data)
+def get_topic_data():
+    topic = request.args.get('topic')
+    if topic:
+        if topic in mqtt_data:
+            return jsonify(mqtt_data[topic])
+        else:
+            jsonify([])
+    else:
+        # Kein Topic angegeben -> alle Daten zurückgeben
+        return jsonify(mqtt_data)
 
 if __name__ == '__main__':
     # MQTT im Hintergrund-Thread starten
     mqtt_thread = threading.Thread(target=start_mqtt, daemon=True)
     mqtt_thread.start()
-    
+
     # Flask starten
     app.run(host='0.0.0.0', port=5000, debug=True)

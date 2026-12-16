@@ -6,7 +6,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <title>Gas-Verbrauch</title>
     <!-- HIER DAS NEUE ICON: -->
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23ff9800'%3E%3Cpath d='M12 23c-4.97 0-9-3.58-9-8 0-3.07 2.17-5.96 4.5-7.5C9.5 6.5 11 5 12 2c1 3 2.5 4.5 4.5 5.5C18.83 9.04 21 11.93 21 15c0 4.42-4.03 8-9 8z'/%3E%3C/svg%3E" type="image/svg+xml">
+    <link rel="icon"
+          href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23ff9800'%3E%3Cpath d='M12 23c-4.97 0-9-3.58-9-8 0-3.07 2.17-5.96 4.5-7.5C9.5 6.5 11 5 12 2c1 3 2.5 4.5 4.5 5.5C18.83 9.04 21 11.93 21 15c0 4.42-4.03 8-9 8z'/%3E%3C/svg%3E"
+          type="image/svg+xml">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <style>
         * {
@@ -14,57 +16,66 @@
             padding: 0;
             box-sizing: border-box;
         }
-        
+
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             padding: 20px;
             min-height: 100vh;
         }
-        
+
         .container {
             max-width: 600px;
             margin: 0 auto;
         }
-        
+
         h1 {
             color: white;
             font-size: 28px;
             margin-bottom: 20px;
             text-align: center;
         }
-        
+
         .card {
-            
+
             background: white;
             border-radius: 12px;
             padding: 20px;
             margin-bottom: 20px;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
         }
-        
+
+        .card0 {
+
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
         table {
             width: 100%;
             border-collapse: collapse;
         }
-        
+
         th, td {
             padding: 12px;
             text-align: left;
             border-bottom: 1px solid #eee;
         }
-        
+
         th {
             background: #f8f9fa;
             font-weight: 600;
             color: #667eea;
         }
-        
+
         .highlight {
             color: #764ba2;
             font-weight: bold;
         }
-        
+
         .refresh-btn {
             position: fixed;
             bottom: 20px;
@@ -74,11 +85,11 @@
             border-radius: 50%;
             width: 56px;
             height: 56px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
             cursor: pointer;
             font-size: 24px;
         }
-        
+
         .loading {
             text-align: center;
             color: #999;
@@ -87,144 +98,236 @@
     </style>
 </head>
 <body>
-    <div class="container">
-        <h1>🔥 Gas-Verbrauch</h1>
-        
-        <div class="card">
-            <canvas id="chart"></canvas>
-        </div>
-        <!-- HIER GEÄNDERT 
-        <div class="card">
-        
-            <table>
-              <thead>
-                    <tr>
-                        <th>Datum</th>
-                        <th>Kosten</th> 
-                        <th>Zählerstand</th>
-                    </tr>
-                </thead>
-                <tbody id="table">
-                    <tr><td colspan="3" class="loading">Lade Daten...</td></tr>
-                </tbody>
-            </table>
-            
-        </div>
-        -->
+<div class="container">
+    <h1>🔥 Gas-Verbrauch</h1>
+
+    <div class="card">
+        <canvas id="chart"></canvas>
     </div>
-    
-    <button class="refresh-btn" onclick="loadData()">🔄</button>
-    
-    
-    
-        <script>
-        let chart;
-        
-        async function loadData() {
-            try {
-                const res = await fetch('/api/data');
-                const data = await res.json();
-                
-                if (data.length === 0) {
-                    document.getElementById('table').innerHTML = 
-                        '<tr><td colspan="3" class="loading">Noch keine Daten</td></tr>';
-                    return;
-                }
-                
-                updateChart(data);
-                //updateTable(data);
-                
-            } catch (error) {
-                console.error('Fehler:', error);
+
+    <div class="card0">
+        <canvas id="chart0"></canvas>
+    </div>
+    <div class="card0">
+        <canvas id="chart1"></canvas>
+    </div>
+    <div class="card0">
+        <canvas id="chart2"></canvas>
+    </div>
+
+    <!-- HIER GEÄNDERT
+    <div class="card">
+
+        <table>
+          <thead>
+                <tr>
+                    <th>Datum</th>
+                    <th>Kosten</th>
+                    <th>Zählerstand</th>
+                </tr>
+            </thead>
+            <tbody id="table">
+                <tr><td colspan="3" class="loading">Lade Daten...</td></tr>
+            </tbody>
+        </table>
+
+    </div>
+    -->
+</div>
+
+<button class="refresh-btn" onclick="loadData()">🔄</button>
+
+
+<script>
+    const chartInstances = [];
+    var avg
+
+    function loadData() {
+        loadDataTopic('gas/tagesverbrauch', 'chart', 0)
+        loadDataTopic('gas/tage/0', 'chart0', 1)
+        loadDataTopic('gas/tage/1', 'chart1', 2)
+        loadDataTopic('gas/tage/2', 'chart2', 3)
+        avg = loadDataAvg('gas/tage/avg')
+         console.log("avg "+avg);
+    }
+
+    async function loadDataTopic(topic, chartid, charidx) {
+        try {
+            // Topic wird jetzt sicher als Parameter übergeben
+            // const topic = 'gas/tagesverbrauch';
+            const url = `/api/data?topic=${encodeURIComponent(topic)}`;
+            console.log("Rufe URL auf:", url); // Zur Kontrolle in der Konsole
+            const res = await fetch(url);
+            // Prüfen, ob die Anfrage überhaupt erfolgreich war
+            if (!res.ok) {
+                throw new Error(`HTTP Fehler! Status: ${res.status}`);
             }
+            const data = await res.json();
+            // 🔍 DEBUG: Sieh dir in der Browser-Konsole (F12) genau an, was ankommt!
+            console.log("Empfangene Daten vom Server:", data);
+
+
+            // Sichere Prüfung: Ist es ein Array UND hat es mindestens 1 Element?
+            if (!Array.isArray(data) || data.length === 0) {
+                document.getElementById('table').innerHTML =
+                    '<tr><td colspan="3" class="loading">Noch keine Daten oder Warten auf MQTT...</td></tr>';
+                console.log("keine Daten vom Server:", topic);
+                return;
+            }
+
+            updateChart(data, chartid, charidx);
+            //updateTable(data);
+
+        } catch (error) {
+            console.error('Fehler:', error);
         }
-        
-        function updateChart(data) {
-            const ctx = document.getElementById('chart').getContext('2d');
-            
-            // Älteste zuerst für Chart
-            const sorted = [...data].reverse();
-            
-            const labels = sorted.map(d => {
+    }
+
+    async function loadDataAvg(topic) {
+        try {
+            // Topic wird jetzt sicher als Parameter übergeben
+            // const topic = 'gas/tagesverbrauch';
+            const url = `/api/data?topic=${encodeURIComponent(topic)}`;
+            console.log("Rufe URL auf:", url); // Zur Kontrolle in der Konsole
+            const res = await fetch(url);
+            // Prüfen, ob die Anfrage überhaupt erfolgreich war
+            if (!res.ok) {
+                throw new Error(`HTTP Fehler! Status: ${res.status}`);
+            }
+            const data = await res.json();
+            avg = data;
+            // 🔍 DEBUG: Sieh dir in der Browser-Konsole (F12) genau an, was ankommt!
+            console.log("Empfangene Daten vom Server:", data);
+
+
+            // Sichere Prüfung: Ist es ein Array UND hat es mindestens 1 Element?
+            if (!Array.isArray(data) || data.length === 0) {
+                document.getElementById('table').innerHTML =
+                    '<tr><td colspan="3" class="loading">Noch keine Daten oder Warten auf MQTT...</td></tr>';
+                console.log("keine Daten vom Server:", topic);
+                return ;
+            }
+            return
+
+        } catch (error) {
+            console.error('Fehler:', error);
+        }
+        return
+    }
+
+    function updateChart(data, id, idx) {
+        const ctx = document.getElementById(id).getContext('2d');
+
+        // Älteste zuerst für Chart
+        var sorted;
+        var labels;
+        if (idx == 0) {
+            sorted = [...data].reverse();
+            labels = sorted.map(d => {
                 const date = new Date(d.tag);
-                return date.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
+                return date.toLocaleDateString('de-DE', {day: '2-digit', month: '2-digit'});
             });
-            
-            const values = sorted.map(d => d.kosten);
-            
-            if (chart) chart.destroy();
-            
-            chart = new Chart(ctx, {
-                type: 'bar',
-                data: {
-                    labels: labels,
-                    datasets: [{
-                        label: 'Kosten (€)',
-                        data: values,
-                        backgroundColor: 'rgba(102, 126, 234, 0.8)',
-                        borderRadius: 8
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    plugins: { 
-                        legend: { display: false },
-                        tooltip: {
-                            callbacks: {
-                                label: function(context) {
-                                    // Tooltip mit 2 Nachkommastellen und €-Zeichen
-                                    return context.parsed.y.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
-                                }
+
+        } else {
+            sorted = [...data];
+            labels = sorted.map(d => {
+                const date = "" + d.stunde;
+                return date;
+                // Macht aus "8" -> "08:00" für eine schönere X-Achse
+                //return String(d.stunde).padStart(2, '0') + ":00";
+            });
+
+        }
+
+
+        const values = sorted.map(d => d.kosten);
+
+        if (chartInstances[idx]) {
+            chartInstances[idx].destroy();
+        }
+
+
+        chartInstances[idx] = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Kosten (€)',
+                    data: values,
+                    backgroundColor: 'rgba(102, 126, 234, 0.8)',
+                    borderRadius: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {display: false},
+                    tooltip: {
+                        callbacks: {
+                            label: function (context) {
+                                // Tooltip mit 2 Nachkommastellen und €-Zeichen
+                                return context.parsed.y.toLocaleString('de-DE', {
+                                    minimumFractionDigits: 2,
+                                    maximumFractionDigits: 2
+                                }) + ' €';
                             }
                         }
-                    },
-                    scales: {
-                        y: { 
-                            beginAtZero: true,
-                            title: {
-                                display: true,
-                                text: 'Kosten (€)',
-                                font: {
-                                    weight: 'bold',
-                                    size: 14
-                                }
-                            },
-                            ticks: {
-                                // Y-Achsen-Beschriftung mit €-Zeichen
-                                callback: function(value) {
-                                    return value.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
-                                }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Kosten (€)',
+                            font: {
+                                weight: 'bold',
+                                size: 14
+                            }
+                        },
+                        ticks: {
+                            // Y-Achsen-Beschriftung mit €-Zeichen
+                            callback: function (value) {
+
+                                return value.toLocaleString('de-DE', {
+                                    minimumFractionDigits: 2,
+                                    maximumFractionDigits: 2
+                                }) + ' €';
                             }
                         }
                     }
                 }
+            }
+        });
+    }
+
+    function updateTable(data) {
+        const tbody = document.getElementById('table');
+        tbody.innerHTML = '';
+
+        data.forEach(d => {
+            const row = tbody.insertRow();
+            const date = new Date(d.tag);
+            const dateStr = date.toLocaleDateString('de-DE', {
+                day: '2-digit', month: '2-digit', year: 'numeric'
             });
-        }
-        
-        function updateTable(data) {
-            const tbody = document.getElementById('table');
-            tbody.innerHTML = '';
-            
-            data.forEach(d => {
-                const row = tbody.insertRow();
-                const date = new Date(d.tag);
-                const dateStr = date.toLocaleDateString('de-DE', { 
-                    day: '2-digit', month: '2-digit', year: 'numeric' 
-                });
-                
-                row.innerHTML = `
+
+            row.innerHTML = `
                     <td>${dateStr}</td>
-                    <td class="highlight">${d.kosten.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €</td>
+                    <td class="highlight">${d.kosten.toLocaleString('de-DE', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            })} €</td>
                     <td>${d.zaehlerstand_aktuell.toLocaleString('de-DE')}</td>
                 `;
-            });
-        }
-        
-        // Initial laden
-        loadData();
-        
-        // Auto-Refresh alle 30 Sekunden
-        setInterval(loadData, 30000);
-    </script>    
+        });
+    }
+
+    // Initial laden
+    loadData();
+
+    // Auto-Refresh alle 30 Sekunden
+    setInterval(loadData, 30000);
+</script>
 </body>
 </html>
