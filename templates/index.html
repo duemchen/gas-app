@@ -108,6 +108,7 @@
     <div class="card0">
         <canvas id="chart0"></canvas>
     </div>
+    <!-- HIER GEÄNDERT
     <div class="card0">
         <canvas id="chart1"></canvas>
     </div>
@@ -115,7 +116,7 @@
         <canvas id="chart2"></canvas>
     </div>
 
-    <!-- HIER GEÄNDERT
+    <x!-- HIER GEÄNDERT
     <div class="card">
 
         <table>
@@ -142,13 +143,14 @@
     const chartInstances = [];
     var avg
 
-    function loadData() {
-        loadDataTopic('gas/tagesverbrauch', 'chart', 0)
-        loadDataTopic('gas/tage/0', 'chart0', 1)
-        loadDataTopic('gas/tage/1', 'chart1', 2)
-        loadDataTopic('gas/tage/2', 'chart2', 3)
-        avg = loadDataAvg('gas/tage/avg')
-         console.log("avg "+avg);
+   async function loadData() {
+        await loadDataTopic('gas/tagesverbrauch', 'chart', 0)
+        await loadDataAvg('gas/tage/avg')   // vor dem Stundenverbrauch laden!
+        await loadDataTopic('gas/tage/0', 'chart0', 1)
+        //await loadDataTopic('gas/tage/1', 'chart1', 2)
+        //await loadDataTopic('gas/tage/2', 'chart2', 3)
+
+        //console.log("avg " + avg);
     }
 
     async function loadDataTopic(topic, chartid, charidx) {
@@ -156,22 +158,22 @@
             // Topic wird jetzt sicher als Parameter übergeben
             // const topic = 'gas/tagesverbrauch';
             const url = `/api/data?topic=${encodeURIComponent(topic)}`;
-            console.log("Rufe URL auf:", url); // Zur Kontrolle in der Konsole
+            //console.log("Rufe URL auf:", url); // Zur Kontrolle in der Konsole
             const res = await fetch(url);
-            // Prüfen, ob die Anfrage überhaupt erfolgreich war
+            //  Prüfen, ob die Anfrage überhaupt erfolgreich war
             if (!res.ok) {
                 throw new Error(`HTTP Fehler! Status: ${res.status}`);
             }
             const data = await res.json();
             // 🔍 DEBUG: Sieh dir in der Browser-Konsole (F12) genau an, was ankommt!
-            console.log("Empfangene Daten vom Server:", data);
+            //console.log("Empfangene Daten vom Server:", data);
 
 
             // Sichere Prüfung: Ist es ein Array UND hat es mindestens 1 Element?
             if (!Array.isArray(data) || data.length === 0) {
                 document.getElementById('table').innerHTML =
                     '<tr><td colspan="3" class="loading">Noch keine Daten oder Warten auf MQTT...</td></tr>';
-                console.log("keine Daten vom Server:", topic);
+                //console.log("keine Daten vom Server:", topic);
                 return;
             }
 
@@ -194,18 +196,17 @@
             if (!res.ok) {
                 throw new Error(`HTTP Fehler! Status: ${res.status}`);
             }
-            const data = await res.json();
-            avg = data;
+            avg = await res.json();
             // 🔍 DEBUG: Sieh dir in der Browser-Konsole (F12) genau an, was ankommt!
-            console.log("Empfangene Daten vom Server:", data);
+            //console.log("Empfangene Daten vom Server:", avg);
 
 
             // Sichere Prüfung: Ist es ein Array UND hat es mindestens 1 Element?
-            if (!Array.isArray(data) || data.length === 0) {
+            if (!Array.isArray(avg) || avg.length === 0) {
                 document.getElementById('table').innerHTML =
                     '<tr><td colspan="3" class="loading">Noch keine Daten oder Warten auf MQTT...</td></tr>';
-                console.log("keine Daten vom Server:", topic);
-                return ;
+                //console.log("AVG keine Daten vom Server:", topic);
+                return;
             }
             return
 
@@ -239,11 +240,56 @@
 
         }
 
-
         const values = sorted.map(d => d.kosten);
+
 
         if (chartInstances[idx]) {
             chartInstances[idx].destroy();
+        }
+
+        // 3. DATASETS AUFBAUEN
+        const datasets = [
+            {
+                type: 'bar',
+                label: 'Kosten (€)',
+                data: values,
+                backgroundColor: 'rgba(102, 126, 234, 0.8)',
+                borderRadius: 8,
+                order: 2
+            }
+        ];
+
+        // 🎯 NUR BEI idx === 1 DIE DURCHSCHNITTSLINIE HINZUFÜGEN
+        if (idx === 1) {
+            const sum = values.reduce((acc, val) => acc + val, 0);
+            const average = values.length > 0 ? sum / values.length : 0;
+            //const averageLineData = new Array(values.length).fill(average);
+            //const averageLineData = avg;
+            //console.log("=== DEBUG avg ===");
+            //console.log("Wert:", avg);
+            //console.log("typeof:", typeof avg);
+            /*
+            console.log("Array.isArray:", Array.isArray(avg));
+            console.log("Länge:", avg.length);
+            console.log("Erstes Element:", avg[0]);
+            console.log("=================");
+             */
+
+            var sortedavg = [...avg];
+
+            const averageLineData = sortedavg.map(d => d.avg);
+
+
+            datasets.push({
+                type: 'line',
+                label: `Ø Kosten (${average.toFixed(2)} €)`,
+                data: averageLineData,
+                borderColor: 'rgba(255, 99, 132, 1)',
+                borderWidth: 2,
+                pointRadius: 0,
+                fill: false,
+                order: 1
+            });
         }
 
 
@@ -251,12 +297,7 @@
             type: 'bar',
             data: {
                 labels: labels,
-                datasets: [{
-                    label: 'Kosten (€)',
-                    data: values,
-                    backgroundColor: 'rgba(102, 126, 234, 0.8)',
-                    borderRadius: 8
-                }]
+                datasets: datasets
             },
             options: {
                 responsive: true,

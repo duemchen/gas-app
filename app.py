@@ -31,20 +31,20 @@ def on_message(client, userdata, msg):
 
         # Daten unter dem Topic-Namen speichern
         mqtt_data[msg.topic] = data
-        print(f"✅ [{msg.topic}] Empfangen: {data}")
+        #print(f"✅ [{msg.topic}] Empfangen: {data}")
     except Exception as e:
         print(f"❌ Fehler bei Topic {msg.topic}: {e}")
 
 
 # MQTT Client im Hintergrund starten
 def start_mqtt():
-    client = mqtt.Client()
+    client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
     client.on_message = on_message
     client.connect("192.168.10.51", 1883, 60)
     # Alle Topics auf einmal abonnieren
     for topic in TOPICS:
         client.subscribe(topic)
-        print(f"📡 Abonniere: {topic}")
+        #print(f"📡 Abonniere: {topic}")
 
     client.loop_forever()
 
@@ -59,14 +59,25 @@ def index():
 @app.route('/api/data')
 def get_topic_data():
     topic = request.args.get('topic')
+    #print(f"\n🔍 API-Anfrage für Topic: '{topic}'")
+    #print(f"📊 Verfügbare Topics in mqtt_data: {list(mqtt_data.keys())}")
+
     if topic:
         if topic in mqtt_data:
+            data = mqtt_data[topic]
+            #print(f"✅ Topic gefunden! Typ: {type(data).__name__}")
+            # Debug: Zeige die ersten Elemente
+            if isinstance(data, list) and len(data) > 0:
+                #print(f"   Erstes Element: {data[0]}")
+                #print(f"   Anzahl Elemente: {len(data)}")
+                pass
             return jsonify(mqtt_data[topic])
         else:
             jsonify([])
     else:
         # Kein Topic angegeben -> alle Daten zurückgeben
         return jsonify(mqtt_data)
+
 
 if __name__ == '__main__':
     # MQTT im Hintergrund-Thread starten
